@@ -10,7 +10,7 @@ import sys
 from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts import manual_lab7 as session
+from scripts import completeness_lab7.py as session
 
 FAST_LIMIT = 2.0
 SLOW_LIMIT = 5.0
