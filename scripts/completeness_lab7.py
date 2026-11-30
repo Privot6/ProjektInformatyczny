@@ -1,14 +1,14 @@
 
-"""Test kompletności danych i poprawności lokalnego przepływu.
+"""Test kompletności aktualnych danych dla dzisiejszego dnia.
 
 Uruchom: python scripts/completeness_lab7.py
-Próbka i SQLite są kopiami w katalogu tymczasowym.
+Dane są pobierane z API, a SQLite powstaje w katalogu tymczasowym.
 """
 
 import json
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
-import shutil
+import ssl
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -19,37 +19,14 @@ sys.path.insert(0, str(ROOT))
 import httpx
 from backend import storage
 from backend.main import check
-from backend.model import train
+from backend.model import ZONE, train
 
 temporary = tempfile.TemporaryDirectory(prefix="aerorun-lab7-")
 work = Path(temporary.name)
 
-shutil.copyfile(ROOT / "data/raw/sample.json", work / "sample.json")
-sample = json.loads(
-    (work / "sample.json").read_text(encoding="utf-8")
-)
-
-mode = "archive"
-
-
-def replay(request):
-    if mode == "offline":
-        return httpx.Response(503)
-
-    key = (
-        "ios_pib_pm10"
-        if request.url.host == "api.prognozy.ios.edu.pl"
-        else "open_meteo"
-    )
-
-    return httpx.Response(200, json=sample[key])
-
-
 model, metrics = train()
 
-client = httpx.Client(
-    transport=httpx.MockTransport(replay)
-)
+client = httpx.Client(verify=ssl.create_default_context(), timeout=15)
 
 state = SimpleNamespace(
     model=model,
@@ -175,7 +152,7 @@ def show(day, name):
 if __name__ == "__main__":
     try:
         print("=== TEST KOMPLETNOŚCI DANYCH LAB7 ===")
-        result = show("2026-11-12", "completeness")
+        result = show(datetime.now(ZONE).date().isoformat(), "completeness")
     finally:
         client.close()
         temporary.cleanup()
