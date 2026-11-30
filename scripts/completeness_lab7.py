@@ -20,13 +20,22 @@ import httpx
 from backend import storage
 from backend.main import check
 from backend.model import ZONE, train
+from backend.sources import PM10_URL
 
 temporary = tempfile.TemporaryDirectory(prefix="aerorun-lab7-")
 work = Path(temporary.name)
 
 model, metrics = train()
 
-client = httpx.Client(verify=ssl.create_default_context(), timeout=15)
+# Tylko testowe połączenie z API PM10 pomija weryfikację certyfikatu.
+pm10_origin = httpx.URL(PM10_URL)
+client = httpx.Client(
+    verify=ssl.create_default_context(),
+    mounts={
+        f"https://{pm10_origin.host}:443": httpx.HTTPTransport(verify=False)
+    },
+    timeout=15
+)
 
 state = SimpleNamespace(
     model=model,
