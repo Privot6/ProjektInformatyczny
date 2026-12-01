@@ -49,7 +49,7 @@ Plik [data/raw/sample.json](../data/raw/sample.json) zawiera metadane pobrania i
 | Źródło lub sposób pomiaru | Prognoza PM10 z [IOŚ-PIB](https://api.prognozy.ios.edu.pl/v1/PM10/1863/) i pogoda z [Open-Meteo Forecast API](https://api.open-meteo.com/v1/forecast?latitude=50.0413&longitude=21.999&hourly=temperature_2m,precipitation,wind_speed_10m). |
 | Właściciel danych | IOŚ-PIB opracowuje prognozę PM10 udostępnianą również przez GIOŚ. Open-Meteo udostępnia prognozę pogody z modeli meteorologicznych. |
 | Zakres danych | Prognoza PM10 dla miasta Rzeszowa i temperatura, opady oraz prędkość wiatru dla wskazanych współrzędnych. |
-| Okres i częstotliwość | PM10 raz na dobę od 11 do 13.11.2026. Pogoda co godzinę od 11.11.2026 00:00 do 17.11.2026 23:00 GMT. |
+| Okres i częstotliwość | PM10 raz na dobę, natomiast wiatr, opady i temperatura co godzinę. |
 | Jednostka obserwacji | Dobowa prognoza PM10 dla miasta oraz godzinowa prognoza pogody dla punktu. Wspólny klucz zestawienia to data lokalna. |
 | Dobór obserwacji i liczebność próby | Użyto wszystkich 3 dat PM10 i 168 godzin pogody z próbki Lab 2. Po zmianie strefy pogoda obejmuje 8 lokalnych dat, w tym niepełną pierwszą i ostatnią dobę. |
 | Sposób pobrania | GET dla PM10 z kodem `1863` w ścieżce. GET dla pogody z `latitude=50.0413`, `longitude=21.999`, `hourly=temperature_2m,precipitation,wind_speed_10m` i domyślną strefą GMT. Odpowiedzi pobrano 11.11.2026 około 18:45 czasu polskiego. [Próbka Lab 2](../data/raw/sample.json) została przeniesiona do `data/raw/` z zachowaniem zawartości i metadanych. |
