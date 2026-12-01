@@ -2,44 +2,51 @@
 
 ## Użytkownik i decyzja
 
-AeroRun wspiera biegaczy, rowerzystów, spacerowiczów i trenerów planujących aktywność na zewnątrz w Rzeszowie. Użytkownik chce wybrać godzinę treningu i zdecydować, czy trenować, ograniczyć wysiłek czy przełożyć wyjście.
+AeroRun wspiera biegaczy, rowerzystów, spacerowiczów i trenerów planujących aktywność na świeżym powietrzu w Rzeszowie. Użytkownik chce porównać warunki w poszczególnych godzinach dnia i zdecydować, czy trenować, ograniczyć wysiłek czy przełożyć wyjście.
+
+Rozwiązanie ma zgromadzić prognozę jakości powietrza i pogody w jednym miejscu oraz przedstawić ocenę warunków i rekomendację godziny treningu. Ostateczną decyzję podejmuje użytkownik.
 
 ## Obecna trudność
 
-Prognozy jakości powietrza i pogody są rozproszone. Użytkownik musi sam powiązać dobową prognozę PM10 z godzinami, w których temperatura, opady i wiatr sprzyjają treningowi.
+Prognozy jakości powietrza i pogody są rozproszone w osobnych serwisach. Użytkownik musi sam powiązać dobową prognozę PM10 z godzinową temperaturą, opadami i wiatrem. Same wartości nie wskazują jednoznacznie, która godzina będzie najkorzystniejsza. Dodatkową trudnością są różne formaty czasu, brakujące dane i czasowa niedostępność źródeł.
 
 ## Zakres problemu
 
-Zakres podstawowy obejmuje miasto Rzeszów (TERYT 1863) oraz prognozę pogody dla współrzędnych 50.0413, 21.999. Dobowa średnia PM10 służy jako kontekst dla całego dnia. Godziny w obrębie dnia można porównywać według prognozy pogody. Analiza historycznej zależności PM10 od pogody wymaga dłuższej, wspólnej serii. Poza zakresem są diagnostyka medyczna, automatyczne sterowanie urządzeniami i modelowanie dyspersji zanieczyszczeń.
+Zakres podstawowy obejmuje miasto Rzeszów (TERYT 1863) oraz prognozę pogody i PM10 dla współrzędnych 50.0413, 21.999. Użytkownik wybiera dzień „Dzisiaj” lub „Jutro” i porównuje dostępne godziny.
 
 ## Potrzebne dane
 
 | Informacja | Do czego jest potrzebna? | Minimalny zakres | Format lub częstotliwość | Czy jest dostępna? |
 |---|---|---|---|---|
-| Prognozowane średnie stężenie PM10 | Informacja o jakości powietrza dla wybranego dnia (R1, R2, R5) | Co najmniej jedna doba dla Rzeszowa | JSON, jedna wartość na dzień w µg/m³ | tak, w próbce są trzy doby |
-| Temperatura powietrza na 2 m | Ocena warunków pogodowych w poszczególnych godzinach (R1, R2, R5) | Godziny wybranego dnia w Rzeszowie | JSON, co godzinę, °C | tak, Open-Meteo |
-| Opady | Wskazanie godzin z opadami (R1, R2, R5) | Godziny wybranego dnia w Rzeszowie | JSON, suma za poprzednią godzinę w mm | tak, Open-Meteo |
-| Prędkość wiatru na 10 m | Ocena warunków pogodowych w poszczególnych godzinach (R1, R2, R5) | Godziny wybranego dnia w Rzeszowie | JSON, co godzinę, km/h | tak, Open-Meteo |
-| Historyczne pary PM10 i pogody | Oszacowanie zależności statystycznej (R4) | Wiele porównywalnych obserwacji dla tej samej lokalizacji, z okresem dobranym do metody | Szereg we wspólnej rozdzielczości czasowej | częściowo, są przykładowe pomiary i reanaliza, a dwa wskazane endpointy zwracają bieżące prognozy |
-| Rekomendacja treningowa | Podsumowanie danych w formie decyzji użytkownika (R5) | Wybrana doba, dobowe PM10 oraz dostępne godziny z pogodą | Etykieta i uzasadnienie | nie, wymaga obliczeń w projekcie |
+| Prognozowane średnie dobowe stężenie PM10 | Kontekst jakości powietrza oraz wejście do oceny warunków (R1, R2, R5) | Jedna wartość dla wybranego dnia w Rzeszowie; docelowo dzisiaj i jutro | JSON z IOŚ-PIB, jedna wartość na dzień w µg/m³ | tak — zapisana próbka zawiera trzy doby; dostępność konkretnej daty trzeba sprawdzać przy pobieraniu |
+| Temperatura powietrza na 2 m | Ocena komfortu w poszczególnych godzinach (R1, R2, R5) | Godziny wybranego dnia dla wskazanych współrzędnych | JSON z Open-Meteo, co godzinę, °C | tak — dostępna w zapisanej próbce |
+| Opady | Ocena warunków i wskazanie godzin z opadami (R1, R2, R5) | Godziny wybranego dnia dla wskazanych współrzędnych | JSON z Open-Meteo, suma za poprzednią godzinę w mm | tak — dostępne w zapisanej próbce |
+| Prędkość wiatru na 10 m | Ocena warunków w poszczególnych godzinach (R1, R2, R5) | Godziny wybranego dnia dla wskazanych współrzędnych | JSON z Open-Meteo, co godzinę, km/h | tak — dostępna w zapisanej próbce |
+| Historyczne pomiary PM10 i odpowiadające im dane pogodowe | Analiza zależności, uczenie modelu i ocena jego błędu (R4) | Wspólny okres dla Rzeszowa, kompletne obserwacje i chronologicznie wydzielony zbiór testowy | Pomiary GIOŚ i dane Open-Meteo we wspólnej rozdzielczości czasowej | częściowo — zapisano dane do eksperymentów, ale zakres nie wystarcza do oceny działania w różnych porach roku |
+| Ocena warunków i rekomendacja treningowa | Porównanie godzin i wsparcie decyzji użytkownika (R5) | Wybrany dzień i godziny z kompletem wymaganych danych | Wynik obliczeń: ocena 0–100, etykieta i godzina z najwyższą oceną | nie jako gotowe dane z API — wynik jest wyliczany w projekcie |
+| Pochodzenie i czas pobrania danych | Rozpoznanie, czy wynik opiera się na nowym pobraniu, czy zapisanej kopii (R3) | Źródło i czas pobrania dla danego dnia | Metadane odpowiedzi i zapis lokalny | tak — backend przechowuje te informacje wraz z danymi |
+
+Źródła, wyniki sprawdzenia próbki, ograniczenia dostępu i plan pozyskania danych opisano w [docs/data.md](data.md). Rzeczywista [próbka Lab 2](../data/raw/sample.json) zawiera prognozy, a nie syntetyczne scenariusze treningowe.
 
 ## Założenia i pytania otwarte
 
-- Prognoza PM10 dla miasta daje użytkownikowi kontekst dla Rzeszowa. Pogoda pochodzi z komórki modelu dla wskazanych współrzędnych. Warunki na konkretnej trasie mogą się różnić.
-- Do zestawienia przyjmujemy datę lokalną `Europe/Warsaw`. Granicę doby w prognozie PM10 przyjmujemy roboczo według tej strefy. Odpowiedź API PM10 zawiera samą datę, więc założenie wymaga potwierdzenia u wydawcy.
-- Jak długi okres i ile pełnych obserwacji potrzeba do analizy zależności PM10 od pogody?
-- Jak ustalić i ocenić progi rekomendacji oraz kiedy pokazywać komunikat o niewystarczających danych?
+- Prognoza PM10 odnosi się do miasta, a pogoda do komórki modelu dla wskazanych współrzędnych. Warunki na konkretnej trasie mogą się różnić.
+- Dane zestawiamy według lokalnej daty w strefie `Europe/Warsaw`. Odpowiedź PM10 zawiera samą datę bez strefy; interpretacja granicy doby według czasu lokalnego pozostaje założeniem wymagającym potwierdzenia u wydawcy.
+- Wartość dobowa PM10 jest przypisywana do godzin tej samej lokalnej daty. Oszacowanie modelu nie zmienia znaczenia źródłowej prognozy dobowej.
+- Brak PM10, temperatury, wiatru lub opadów oznacza brak podstaw do wyliczenia oceny danej godziny. Zero opadów jest poprawną wartością; braków nie zastępujemy automatycznie zerami ani interpolacją.
+- Przy błędzie pobierania można wykorzystać dostępną kopię danego źródła i dnia z SQLite, z informacją o pochodzeniu i czasie pobrania. Jeśli danych nadal brakuje, użytkownik powinien otrzymać odpowiedni komunikat. Archiwalna próbka JSON służy do odtwarzalnej weryfikacji, a nie jako aktualna prognoza.
+- Wagi i progi punktacji są założeniami projektu. Jak zmiana tych parametrów wpływa na rekomendacje i czy oceny są zgodne z przyjętymi scenariuszami? Sposób sprawdzania opisano w [eksperymencie punktacji](experiment_scoring.md).
+- Jak długi okres danych historycznych jest potrzebny, aby ocenić model w różnych warunkach i porach roku? Dotychczasowe eksperymenty nie rozstrzygają tego pytania.
 
 ## Wymagania
 
+Status „potwierdzone” oznacza potrzebę wynikającą z uzgodnionego zakresu karty projektu, a nie zakończony odbiór aplikacji. „Założenie” wskazuje przyjętą interpretację wymagającą weryfikacji, a „pytanie” — nierozstrzygniętą kwestię. Wyniki wykonania i ograniczenia testów są zapisane osobno w [planie i raporcie testów](tests.md).
+
 | ID | Wymaganie | Kryterium sprawdzenia | Źródło lub uzasadnienie | Status | Osoba |
 |---|---|---|---|---|---|
-| R1 | Użytkownik widzi w jednym miejscu prognozę PM10 oraz temperaturę, opady i wiatr dla Rzeszowa. | Dla 12.11.2026 próbka zawiera jedną średnią dobową PM10 i komplet trzech pól pogody dla 24 godzin lokalnych. Przy danych widnieją jednostki i częstotliwość. | Karta projektu i ustalony zakres danych | potwierdzone | @Privot6 |
-| R2 | Pogoda i dobowa prognoza PM10 odnoszą się do tej samej daty lokalnej. | Godzina 11.11.2026 o 23:00 UTC trafia do 12.11.2026 w Rzeszowie. W tym dniu PM10 ma jedną wartość dobową. | Różna rozdzielczość i format czasu w źródłach | założenie | @kacperd02 |
-| R3 | Użytkownik dostaje komunikat, gdy do oceny brakuje PM10 lub pogody. | Brak klucza daty PM10 albo `null` w polu pogodowym daje komunikat o brakujących danych. Zero opadów jest poprawną wartością. | Możliwe luki i niedostępność API | założenie | @korrnnel |
-| R4 | Użytkownik może poznać siłę i kierunek historycznej zależności między pogodą a PM10. | Dla ustalonego historycznego okresu z porównywalnymi obserwacjami można zweryfikować liczebność, korelację i parametry regresji. | Cel analityczny karty projektu | pytanie | @maksym1144 |
-| R5 | Użytkownik dostaje rekomendację `TRENUJ`, `OGRANICZ WYSIŁEK` albo `ZOSTAŃ W DOMU` i może porównać dostępne godziny. | Przypadki z różną pogodą i tą samą dobową wartością PM10 dają wyniki zgodne z udokumentowanymi regułami. Wynik podaje, że PM10 jest średnią dobową. | Cel użytkowy karty projektu | założenie | @maksym1144 |
-
-Kolumna „Osoba” zawiera proponowanych opiekunów wymagań na podstawie wkładu widocznego w Git. Podział wymaga potwierdzenia przez zespół.
-
-[Eksperyment Lab 4](experiment.md) dostarcza liczebność próby, korelacje i parametry regresji dla R4 w badanym okresie.
+| R1 | Użytkownik widzi w jednym miejscu prognozę PM10 oraz temperaturę, opady i wiatr dla Rzeszowa. | Dla zapisanej próbki z 12.11.2026 można wyświetlić 24 godziny pogody i przypisaną do nich jedną średnią dobową PM10. Szczegóły zawierają jednostki i oznaczenie „średnia dobowa” przy PM10. | Karta projektu, sekcje 6–7; sprawdzona próbka Lab 2 | potwierdzone | @maksym1144 |
+| R2 | Użytkownik porównuje dane pogodowe i PM10 odnoszące się do tej samej lokalnej daty. | 11.11.2026 o 23:00 UTC zostaje przypisane do 12.11.2026 w Rzeszowie i otrzymuje PM10 dla tej daty. Wartość dobowa nie jest przedstawiana jako pomiar godzinowy. Sprawdzenie obejmuje też dobę zmiany czasu. | Różna rozdzielczość danych i format czasu w źródłach; założenie granicy doby PM10 | założenie | @kacperd02 |
+| R3 | Użytkownik otrzymuje informację o braku danych lub niedostępności źródła i może rozpoznać wykorzystanie zapisanej kopii. | Brak daty PM10 lub `null` w wymaganym polu pogody nie daje oceny liczbowej dla tej godziny. Zero opadów pozwala na ocenę. Przy błędzie pobierania backend wykorzystuje dostępną kopię właściwego źródła i dnia oraz zwraca jej pochodzenie i czas pobrania; bez dostępnych danych przekazuje błąd lub informację o brakach. | Karta projektu, kryterium sukcesu i ryzyko niedostępności źródeł | potwierdzone | @korrnnel |
+| R4 | Odbiorca projektu może ocenić historyczny związek pogody z PM10 oraz jakość oszacowań wykorzystanych w rekomendacji. | Raport analityczny wskazuje źródła, okres, liczbę obserwacji, kierunek zależności i parametry modelu oraz MAE na chronologicznie wydzielonym zbiorze testowym. Wynik można odtworzyć z zapisanych danych; raport opisuje ograniczenia próby. Nie jest wymagany osobny ekran analityczny w aplikacji. | Karta projektu, odpowiedzialność za moduł analityczny; eksperymenty Lab 4 i implementacja Lab 6 | potwierdzone | @Privot6 |
+| R5 | Użytkownik otrzymuje ocenę warunków i rekomendację dla godzin z kompletnymi danymi oraz wskazanie godziny z najwyższą oceną. | Ocena mieści się w skali 0–100. Po zaokrągleniu 70–100 odpowiada „TRENUJ”, 40–69 „OGRANICZ”, a 0–39 „NIE TRENUJ” w interfejsie. Przypadki graniczne i różna pogoda przy tej samej dobowej wartości PM10 dają wyniki zgodne z udokumentowanym wzorem. Wybrana godzina ma najwyższą ocenę wśród godzin z kompletnymi danymi. | Karta projektu, sekcje 7–9; projektowe wagi, reguły rozmyte i progi | potwierdzone | @Privot6 |
+| R6 | Użytkownik może wybrać dzień „Dzisiaj” lub „Jutro”, uruchomić sprawdzenie i rozwinąć szczegóły wybranej godziny. | Na Androidzie przycisk „Sprawdź” pobiera wyniki dla wybranego dnia. Dotknięcie karty pokazuje lub ukrywa PM10, temperaturę, wiatr i opady. Widoczne są stany ładowania, błędu i braku danych; etykiety oraz kolory rekomendacji są spójne. | Karta projektu, minimalna wersja i odpowiedzialność za aplikację mobilną | potwierdzone | @maksym1144 |
