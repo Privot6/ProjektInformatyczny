@@ -1,19 +1,30 @@
-# ADR-001 — Lokalna SQLite na telefonie
+# ADR-001: Zapis danych w SQLite przy backendzie
 
-**Status:** przyjęta w projekcie Lab 5. Implementacja jest planowana.
+Status: przyjęta.
 
-## Kontekst
+Kontekst: backend FastAPI pobiera średnią dobową PM10 i pogodę godzinową.
+Przy niedostępności źródła potrzebny jest odczyt danych wybranego dnia
+z czasem ich pobrania. Dni, godziny i metadane muszą być zapisywane spójnie.
 
-Użytkownik naciska **Sprawdź**, a aplikacja pobiera dwa zestawy danych. Przy niedostępności źródła przydaje się ostatnia zapisana prognoza wraz z czasem pobrania. Doby i godziny trzeba odczytywać razem.
+Decyzja: SQLite w pliku `aerorun.sqlite3` na komputerze backendu.
+Warstwa `backend/storage.py` korzysta ze standardowej biblioteki
+Pythona `sqlite3`. Zapis dnia, jego godzin i metadanych stanowi jedną
+transakcję. Telefon odczytuje wynik przez API FastAPI.
 
-## Decyzja
+Alternatywa: plik JSON przy backendzie. Pasuje do formatu odpowiedzi,
+ale wymaga własnej obsługi atomowej wymiany danych i wyszukiwania
+godzin oraz źródeł dla wybranego dnia.
 
-SQLite w aplikacji przechowuje ostatni poprawny zestaw. Transakcja obejmuje metadane obu źródeł, doby i godziny. Aplikacja korzysta z kluczy relacyjnych i odczytu po dacie.
+Powód wyboru: SQLite zapewnia transakcje, klucze obce i indeksowany
+odczyt po dacie bez osobnego serwera bazy ani dodatkowej biblioteki
+do zapisu w Pythonie.
 
-## Alternatywa
+Konsekwencja: trzeba utrzymywać schemat i obsługiwać błędy odczytu oraz
+zapisu. Backend szereguje operacje sprawdzenia w swoim procesie.
+Błąd transakcji zachowuje poprzedni zapis. Cache nie zapewnia działania
+telefonu bez połączenia z FastAPI. API zwraca czasy źródeł, lecz ekran
+nie wyświetla tych metadanych.
 
-Jeden plik JSON na telefonie byłby prosty do zapisania i pasowałby do formatu Lab 3. Wymagałby jednak własnej obsługi spójnego zastąpienia pliku i filtrowania godzin. SQLite daje transakcje i klucz obcy do doby.
-
-## Konsekwencje
-
-Potrzebna jest biblioteka React Native z obsługą SQLite i migracje schematu. Zapis jest lokalny dla urządzenia. Cache zachowuje ostatni zestaw, a ekran wyświetla czas jego pobrania.
+Warunek ponownego rozważenia: potrzeba pracy wielu procesów backendu
+z intensywnym równoczesnym zapisem lub wymaganie działania telefonu
+bez połączenia z backendem.
