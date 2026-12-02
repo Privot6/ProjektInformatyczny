@@ -1,50 +1,62 @@
-# LAB6 — integracja AeroRun
+# Realizacja głównego przepływu (MVP)
 
-## Aktualizacja Lab 7
+## 1. Zakres i powiązana dokumentacja
 
-[Plan i rzeczywiste wyniki manualne](tests.md), [procedury](manual-testing.md)
-i [instrukcja użytkownika](user-guide.md) opisują aktualną ocenę. Konsola
-`scripts/manual_lab7.py` odtwarza HTTP na kopii publicznej próbki i osobnej bazie;
-nie jest trybem produkcyjnej aplikacji. Model, punktacja i zapis pozostają
-kodem backendu. Dodatkowe skrypty zbierają pomiar czasu i jakości, bez asercji.
-Środowisko Lab 7 jest odtwarzalne przez `requirements-lab7-lock.txt`.
+- Przypadek użycia: UC-01 — sprawdzenie warunków do treningu w Rzeszowie na dzisiaj lub jutro, opisane w [docs/architecture.md](architecture.md).
+- Dane wejściowe i słownik: średnia dobowa PM10 z IOŚ-PIB oraz godzinowa temperatura, wiatr i opady z Open-Meteo; [docs/data.md](data.md) i [docs/data-dictionary.md](data-dictionary.md).
+- Wybrana metoda: ważona punktacja z płynną oceną pogody i elementami Sugeno, zaimplementowana w `backend.model.training_score`. W [docs/experiment.md](experiment.md) porównano ją z bazą progową za pomocą `scripts/compare_scoring_methods.py`. Obie metody dostają identyczne PM10; miarą jest MAE w punktach score.
 
-Wykonano 14 z 16 przypadków manualnych (M16 miał FAIL, następnie PASS po
-poprawieniu opisu pochodzenia ocen). 
+## 2. Uruchomienie głównego przepływu
 
-## Główny przepływ
+- Polecenie uruchomienia: po przygotowaniu środowiska zgodnie z [README](../README.md), z katalogu głównego projektu uruchomić backend:
 
-Ekran dla Rzeszowa wysyła jedno żądanie GET do FastAPI po naciśnięciu SPRAWDŹ. Serwer przyjmuje wyłącznie /forecast/today i /forecast/tomorrow. Datę ustala według Europe/Warsaw. Dla obu dni pobiera równolegle prognozowane średnie dobowe PM10 z API IOŚ-PIB dla Rzeszowa (TERYT 1863) oraz trzy godzinowe pola Open-Meteo. Z odpowiedzi PM10 wybiera wyłącznie datę lokalną wskazanego dnia. [Opis API GIOŚ](https://powietrze.gios.gov.pl/pjp/content/api)
+  ```powershell
+  .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8765
+  ```
 
-Kod pobierania korzysta z read_pm10 i read_weather w scripts/prepare_forecast.py. Dla pogody wysyła zakres dat UTC obejmujący całą lokalną dobę. Po walidacji jednostek i zakresów przypisuje tę samą średnią dobową PM10 wszystkim godzinom lokalnej daty. Opad dotyczy godziny poprzedzającej znacznik. Zera pozostają zerami, braki pozostają NULL. Ekran pokazuje lokalny offset, co rozróżnia jesienne powtórzenie godziny. [Dokumentacja Open-Meteo](https://open-meteo.com/en/docs)
+  W drugim terminalu, przy działającym emulatorze Androida:
 
-## Model i interpretacja
+  ```powershell
+  cd mobile
+  $env:EXPO_PUBLIC_API_URL="http://10.0.2.2:8765"
+  npm.cmd run android
+  ```
 
-Eksperyment LAB4 szacował *dobowe* PM10 z trzech cech. W LAB6 wejście to prognozowane średnie dobowe PM10 w µg/m³, temperatura w °C, wiatr w km/h i opad w mm w chwili t. Cel to rzeczywisty pomiar PM10 w t+1 h na tej samej stacji. Większe przewidywane stężenie oznacza mniejszą przydatność godziny pod względem zapylenia. W zbiorze nie ma ocen samopoczucia ani rezultatów treningów. Score łączy tę estymację z oceną komfortu pogodowego.
+  W aplikacji wybrać DZISIAJ lub JUTRO i nacisnąć SPRAWDŹ. Operację backendu można też wywołać z osobnego terminala:
 
-FastAPI łączy archiwalną prognozę IOŚ-PIB i pogodę z data/raw/sample.json z rzeczywistymi pomiarami GIOŚ stacji 16344 z data/raw/lab6/gios.json. Źródło i SHA-256 pomiarów zapisano w sources.json. Uwzględnia tylko godziny po pobraniu obu prognoz. Prognoza dobowa jest wspólna dla godzin jednej daty. Cel uczenia to obserwacja stacji z kolejnej godziny. StandardScaler i Ridge(alpha=1, solver="svd") dopasowano na 28 godzinach z 11–12 listopada, z wykluczeniem pary przekraczającej granicę testu. Na 24 godzinach 13 listopada MAE wyniosło 6,81 µg/m³ (użycie samej prognozy dobowej jako oszacowania godzinowego: 22,79 µg/m³). Trzy daty z jednego wydania prognozy nie pozwalają ocenić jakości w innych warunkach.
+  ```powershell
+  Invoke-RestMethod -Uri "http://127.0.0.1:8765/forecast/today" | ConvertTo-Json -Depth 6
+  ```
 
-W score 35% pochodzi z prognozy Ridge przeliczonej na skalę 0–100 (100 − 40 × PM10 / 45 z ograniczeniem do zakresu). Reguły rozmyte Sugeno mają konsekwencje 100 i 0 punktów dla warunków korzystnych i niekorzystnych oraz dopełniające się stopnie przynależności. Temperatura ma wagę 25%. Pełna przynależność do zakresu komfortu obejmuje 5–25°C, a poza nim maleje liniowo do zera przy −5 i 35°C. Wiatr ma wagę 25% i pełną punktację do 10 km/h, stopniowo malejącą do zera przy 30 km/h. Opad ma wagę 15%, z liniowym przejściem od pełnej punktacji przy 0 mm do zera przy 4 mm. Stopnie przynależności pozostają w zakresie 0–1. Wagi i zakresy są założeniami projektowymi. Zaokrąglany jest wynik końcowy. Obowiązuje weto projektu dla prognozowanego średniego dobowego PM10 ≥112,5 µg/m³ lub opadu ≥4 mm: score może wtedy wynieść najwyżej 39. Klasy po zaokrągleniu wynoszą 70–100 TRENUJ, 40–69 OGRANICZ, 0–39 ZOSTAŃ W DOMU. Są to progi projektu. Wynik maksymalny wybierany jest z godzin o pełnych danych, przy remisie najwcześniejsza. Może to być godzina miniona. Wynik godziny historycznej opisuje to, co przewidziałby model przy jej danych.
+- Wymagane wejście (ścieżka / parametry): parametr `today` lub `tomorrow`; średnia dobowa PM10 i godzinowa pogoda dla wybranej daty, pobierane z API lub odczytywane z cache. Przy starcie model korzysta z `data/raw/sample.json`, `data/raw/lab6/gios.json` i `data/raw/lab6/sources.json`. Baza jest inicjalizowana na podstawie `docs/lab5/schema.sql`.
+- Oczekiwane wyjście (plik / tabela / odpowiedź API): JSON zawierający datę, średnią dobową PM10, listę godzin z pogodą, score 0–100 i zaleceniem, najlepszą godzinę oraz metadane źródeł i ostrzeżenia. Android pokazuje karty godzin; w szczegółach każdej karty PM10 jest tą samą średnią dobową. Dane wejściowe są zapisywane transakcyjnie w `aerorun.sqlite3`, w tabelach `forecast_day` i `forecast_hour`, a czasy pobrania w `day_capture` i `source_capture`. Brak kompletu danych oznacza brak score.
 
-## SQLite i obsługa błędów
+## 3. Wynik integracji i podział prac
 
-Brakowało pliku bazy. Przy pierwszym starcie powstaje aerorun.sqlite3 z DDL LAB5. W istniejącym pliku migracja dodaje forecast_hour.pm10 i tabelę day_capture z czasem pobrania danego źródła dla konkretnego dnia. Aktualna wersja zapisuje prognozę raz w forecast_day.pm10_daily_mean. Przy odczycie cache rozpoznaje źródło ios_pib_pm10. Poprzednie godzinowe pomiary GIOŚ nie są używane jako średnie dobowe. Zapis zestawu godzin i metadanych odbywa się w jednej transakcji. Błąd zapisu daje ostrzeżenie, pozostawia wcześniejsze rekordy i pozwala wyświetlić poprawny wynik sieciowy. Backend przy błędzie źródła odczytuje wyłącznie dane tego źródła i wybranego dnia z cache. Pokazuje pochodzenie i czas. Przy całkowitym braku dostępu do obu źródeł i zapisu zwraca HTTP 503. Brak pomiarów po udanym pobraniu daje HTTP 200 z pustymi score.
+- Sprawdzona wersja (commit / PR) i osoba weryfikująca: commit bazowy `bd22946619a49ec0738e123c7222c40f6fc5305e` wraz ze zmianami roboczymi identyfikowanymi sumami SHA-256 w [manifeście](../results/lab7/manifest.json). Weryfikację 21.11.2026 wykonał agent Codex; niezależny odbiór przez członka zespołu nie jest potwierdzony.
 
-## Weryfikacja i usprawnienie
+  Dla odtworzonych odpowiedzi źródeł z próbki `data/raw/sample.json` i daty 12.11.2026 uzyskano 24 godziny, średnią dobową PM10 31,59 µg/m³ oraz najlepszy wynik 97 pkt o 22:00, bez ostrzeżeń ([wynik integracji](../results/lab7/M08.json)). Po awarii źródeł odczytano dane z cache ([wynik](../results/lab7/M09-cache.json)). Brak PM10 dał brak punktacji ([wynik](../results/lab7/M10-missing.json)), a błąd zapisu pozostawił poprzednie rekordy ([stan bazy](../results/lab7/M11-storage.json)). Nieobsługiwany parametr dnia dał HTTP 422 ([wynik](../results/lab7/M12-http-422.json)).
 
-- Integracja HTTP pierwotnej wersji godzinowej 15.11.2026: today i tomorrow zwróciły HTTP 200 i po 24 godziny. Żaden dzień nie miał kompletnego godzinowego PM10. Obce oznaczenie dnia otrzymało HTTP 422.
-- Test integracyjny na zapisanych odpowiedziach API z 12.11.2026 potwierdza 24 godziny ze wspólną prognozą 31,59 µg/m³, maksymalny score, transakcyjny zapis i odtworzenie identycznego wyniku po błędzie sieci. Osobne testy obejmują migrację LAB5, 23-godzinną dobę, progi, błędny JSON źródłowy, brak danych i wycofanie rozpoczętego zapisu.
-- Usprawnienie w backend/model.py: dla 24 pełnych godzin 24 osobnych wywołań predict zastąpiono jednym wywołaniem na macierzy 24 × 4. test_archive_day_batch_and_cache porównuje każdy wynik i komunikat z wariantem pojedynczym. Brak kompletnych wierszy oznacza zero wywołań predict. Ekran nigdy nie ładuje historycznych plików testowych jako danych dnia.
+- Zrealizowane moduły i przypisane zadania (Issues / PR): pobieranie i walidacja danych, model Ridge i punktacja, endpoint FastAPI, ekran Android oraz zapis SQLite. Odpowiedzialność za obszary określa [podział zadań](issues/lab5-implementation.md). Poniższe kryteria określają odbiór prac, a nie potwierdzenie ich wykonania przez daną osobę.
 
-## Odbiór zespołowy
+| Zadanie                                   | Mierzalny rezultat                                                                                                                                          | Sposób sprawdzenia                                                                                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wczytanie i kontrola danych               | `backend/sources.py` i `scripts/prepare_forecast.py` przekazują jedną średnią dobową PM10 oraz godzinową pogodę dla wybranej daty.                          | Dla próbki 12.11.2026: 24 godziny i PM10 31,59 µg/m³; ujemna wartość jest odrzucana, a brak danych pozostaje brakiem.                                   |
+| Wykorzystanie wybranej metody w programie | `backend.model.training_score` oblicza score metodą ocenioną w `experiment.md`; skrypt porównania importuje tę samą funkcję.                                | Dla S04 wynik aplikacji 81 pkt i bazy 94 pkt; na 24 scenariuszach MAE aplikacji 1,9583 pkt, bazy 6,8750 pkt, a po zmianie progu wiatru bazy 6,7083 pkt. |
+| Interfejs i eksport                       | `mobile/App.js` wyświetla karty godzin po wybraniu DZISIAJ lub JUTRO i naciśnięciu SPRAWDŹ. Szczegóły zawierają średnią dobową PM10 i pogodę z jednostkami. | Uruchomienie obu dni na Androidzie, rozwinięcie kart, przerwanie połączenia i ponowienie; po błędzie poprzedni wynik nie jest pokazywany jako nowy.     |
+| Zapis danych                              | `backend/storage.py` zapisuje dane dnia i metadane źródeł w jednej transakcji oraz odczytuje cache.                                                         | Porównanie danych przed zapisem i po odczycie; wymuszenie błędu INSERT w osobnej bazie i potwierdzenie zachowania poprzednich rekordów.                 |
+| Integracja i dokumentacja                 | Pełny przepływ w `backend/main.py` daje wynik z danych źródłowych, a README pozwala uruchomić backend i Androida.                                           | Uruchomienie całości przez osobę inną niż autor integracji, sprawdzenie poprawnego i błędnego przypadku oraz zapis wyniku po scaleniu.                  |
 
-W pierwotnej wersji godzinowej 15.11.2026 zbudowano i zainstalowano debug APK x86_64 na Pixel 5 AVD z Androidem 16. Skrypt scripts/check_android.py uruchomił ekran, wybrał DZISIAJ i JUTRO oraz nacisnął SPRAWDŹ dla każdego dnia. Potwierdził osobne daty, etykiety źródeł i komunikat o braku godzinowej prognozy PM10. Lokalny Uvicorn działał na porcie 8765, Metro na 8081. SQLite zawierał 48 godzin pogody, 0 liczbowych PM10 i poprawny wynik integrity_check. Wszystkie 9 testów LAB3–6 zakończyło się powodzeniem, w tym sprawdzenie Retry-After. Podczas instalacji npm zgłosił 22 pozycje audytu w drzewie zależności SDK 52. Odbiór obejmował wersję deweloperską.
+Adresy Issues/PR potwierdzające wkład poszczególnych osób, niezależny przegląd
+i sprawdzenie po scaleniu nie są wskazane w dokumentacji; pozostają do uzupełnienia.
 
-Proponowani właściciele według podziału LAB5. Poniższe pozycje służą do niezależnego odbioru. Wkład w LAB6 wymaga faktycznego Issue/PR i wyniku sprawdzenia przez daną osobę.
+## 4. Znane ograniczenia i otwarte zadania
 
-| Obszar | Osoba | Kryterium odbioru |
-|---|---|---|
-| Dane i Ridge | Maksym | Odtworzyć liczby godzin i MAE, sprawdzić kolejność cech i brak przecieku celu. |
-| Ekran Android | Kornel | Uruchomić oba dni, awarię połączenia i ponowienie. |
-| SQLite | Kacper | Potwierdzić migrację LAB5 i brak częściowego zapisu po błędzie. |
-| Niezależny przegląd | Dawid | Sprawdzić diff i przepływ na drugim komputerze, zapisać wynik w PR, uruchomić po scaleniu. |
+- Czego obecna wersja jeszcze nie obsługuje: wyboru miasta, trasy i dowolnej daty. Ekran nie wyświetla ostrzeżeń API ani czasu pobrania źródeł. Cache wymaga połączenia telefonu z backendem. Model jest oparty na krótkiej próbce z jednej stacji, a skuteczność zaleceń treningowych nie została oceniona u użytkowników.
+- Przypadki wymagające dalszego sprawdzenia: odbiór Androida — wybór obu dni, rozwijanie kart, awaria połączenia i ponowienie (Kornel); niezależne uruchomienie na drugim komputerze (Dawid); potwierdzenie wkładu osób przez Issues/PR i uruchomienia po scaleniu (cały zespół). Przypadki M14 i M15 mają status NOT RUN w [raporcie testów](tests.md). Szczegóły zadań zawiera [przegląd](issues/lab7-review.md).
+
+## 5. Ocena usprawnienia implementacji
+
+- Sprawdzony fragment i powód jego wyboru: użycie `training_score` w [scripts/compare_scoring_methods.py](../scripts/compare_scoring_methods.py). Kopiowanie wzoru aplikacji do eksperymentu mogłoby prowadzić do oceny innej punktacji niż używana przez użytkownika.
+- Zmiana i porównanie przed/po albo uzasadnienie pozostawienia obecnej wersji: skrypt importuje `training_score` bezpośrednio z `backend/model.py`; istnieje jedna implementacja punktacji aplikacji, używana w obu miejscach. Pozostawiono ten sposób współdzielenia kodu. Wynik eksperymentu wspiera zachowanie punktacji aplikacji: MAE 1,9583 pkt wobec 6,8750 pkt bazy oraz 6,7083 pkt bazy w próbie wrażliwości. Ocena dotyczy zgodności z opiniami ekspertów, nie błędu prognozowania PM10 ani szybkości programu.
+- Próbka, warunki sprawdzenia i potwierdzenie poprawności wyniku: 24 scenariusze z `data/processed/lab4_scoring_scenarios.csv`, wspólne założone PM10, te same wagi i ograniczenia końcowego score, bez treningu Ridge i pobierania danych z API. Ponowne wykonanie funkcji odczytu i oceny oraz punktacji wyodrębnionych z kodu dało zgodność wszystkich wyników i błędów z CSV w obu próbach. S04 daje 81 pkt dla aplikacji i 94 pkt dla bazy; sumy błędów to odpowiednio 47 i 165 pkt, a po zmianie progu wiatru bazy 47 i 161 pkt. Warunki kontroli i ograniczenie pełnego uruchomienia opisano w [experiment.md](experiment.md). Walidacja skryptu odrzuca m.in. brak pól, powtórzone identyfikatory i ujemne PM10; jej reguły pozostają bez zmian.

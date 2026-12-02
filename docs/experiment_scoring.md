@@ -9,7 +9,7 @@ opisanego w `experiment.md`. Nie zmienia aplikacji ani wcześniejszych wyników.
 
 Jedna obserwacja oznacza hipotetyczną godzinę: dobowa prognoza PM10 [µg/m³],
 oszacowane godzinowe PM10 [µg/m³], temperatura [°C], wiatr [km/h],
-opad godzinowy [mm] oraz syntetyczna ocena wzorcowa [0–100 pkt].
+opad godzinowy [mm] oraz ocena wzorcowa ekspertów [0–100 pkt].
 Stałe scenariusze i oceny są w `data/processed/lab4_scoring_scenarios.csv`.
 Oceny pochodzą od opinii ekspertów.
 

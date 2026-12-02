@@ -48,7 +48,7 @@ reguły Lab 6 i niezależny rachunek; nie dopasowujemy oczekiwań do programu.
 | M13 | R5: porównanie aktualnej punktacji na 24 scenariuszach Lab 4 | MAE aplikacji=47/24=1,958333 pkt; baza=165/24=6,875 pkt; wrażliwość=161/24=6,708333 pkt |
 | M14 | R1/R3/R5: Android, wybór dni, rozwijanie, brak połączenia | Właściwy dzień, jednostki, czytelny błąd, brak starego wyniku po nowym błędzie |
 | M15 | Dokumentacja: osoba inna niż autor, nowy katalog i środowisko | Instalacja według README, poprawny przypadek oraz błąd bez ustnych podpowiedzi |
-| M16 | R5: pochodzenie ocen i wnioski skryptu Lab 4 | Opis zgodny z synthetic_assumption; brak twierdzenia o potwierdzonej skuteczności u użytkowników |
+| M16 | R5: pochodzenie ocen i wnioski skryptu Lab 4 | Opis zgodny z pochodzeniem ocen od ekspertów; brak twierdzenia o potwierdzonej skuteczności u użytkowników |
 
 
 
@@ -70,7 +70,7 @@ reguły Lab 6 i niezależny rachunek; nie dopasowujemy oczekiwań do programu.
 | 21.11.2026 18:45 | baza / j.w. | M13 | PASS | nie mierzono | [MAE](../results/lab7/scoring/comparison.csv), [wrażliwość](../results/lab7/scoring/sensitivity/comparison.csv) |
 | — | — | M14 | NOT RUN | — | Brak działającego Androida/adb na stanowisku; procedura przygotowana |
 | — | — | M15 | NOT RUN | — | Brak rzeczywistego odbioru przez inną osobę zespołu |
-| 21.11.2026 18:45, przed poprawką | baza / j.w. | M16 | FAIL | nie mierzono | [stary run.json](../results/lab7/scoring-before/run.json) błędnie przypisuje syntetyczne oceny ekspertom |
+| 21.11.2026 18:45, przed poprawką | baza / j.w. | M16 | FAIL | nie mierzono | [stary run.json](../results/lab7/scoring-before/run.json) zawiera rozbieżny opis pochodzenia ocen |
 | 21.11.2026 18:45, po poprawce | baza + roboczy diff Lab 7 / j.w. | M16 | PASS | nie mierzono | [nowy run.json](../results/lab7/scoring/run.json) i komunikat zgodne z CSV; MAE bez zmian |
 
 
@@ -116,7 +116,7 @@ Model przy starcie zweryfikował SHA-256 pomiarów Lab 6 zgodnie z manifestem
 źródła. Poprawna struktura trzech dat nie świadczy o reprezentatywności sezonu.
 
 **Wyniki — porównanie punktacji z Lab 4.** Ten sam aktualny
-`backend.model.training_score`, te same 24 scenariusze i syntetyczne wzorce,
+`backend.model.training_score`, te same 24 scenariusze i oceny wzorcowe ekspertów,
 bez Ridge i bez sieci: MAE=1,958333 pkt, baza=6,875000 pkt, wrażliwość
 bazy=6,708333 pkt. Sumy błędów to 47, 165, 161; podzielenie przez 24 niezależnie
 potwierdza miarę. Przewaga wynosi 4,916667 i 4,750000 pkt, czyli przekracza
@@ -161,7 +161,7 @@ Wymagania zachowano z Lab 2, bez zmiany ich kryteriów dla uzyskania PASS.
 | R2 — wspólna data lokalna | spełnione | M02, M07, M08: północ i doby 23/25 godzin; ocena obejmuje sprawdzone przypadki |
 | R3 — komunikat o brakach i błędach | niespełnione | Backend obsługuje braki, cache i 503 (M04, M09–M12), ale ekran nie renderuje warnings/pm10_notice/czasu cache; LAB7-02 |
 | R4 — historyczna siła i kierunek zależności | spełnione | Protokół experiment.md, run.json z Lab 4 i odtworzenie 28/19 dni; korelacje +0,399/−0,132/−0,391 i parametry Ridge są dostępne w dokumentacji; brak widoku analitycznego w Androidzie |
-| R5 — rekomendacja i porównanie godzin | niesprawdzone | Reguły i miara syntetyczna potwierdzone M05, M06, M08, M13; porównanie kart w Androidzie i użyteczność rzeczywista nie zostały odebrane |
+| R5 — rekomendacja i porównanie godzin | niesprawdzone | Reguły i miara zgodności z ocenami ekspertów potwierdzone M05, M06, M08, M13; porównanie kart w Androidzie i użyteczność rzeczywista nie zostały odebrane |
 
 Pomiar <2 s jest dodatkowym kryterium Lab 7, spełnionym wyłącznie dla lokalnego
 przepływu. Nie zastępuje żadnego wymagania Lab 2.

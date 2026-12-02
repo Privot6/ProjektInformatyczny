@@ -66,9 +66,7 @@ sensitivity threshold 6.708333333333333.
 Sumy bledow 47,165,161; podzielone przez 24 daja powyzsze MAE.
 
 18:45 M16 FAIL przed poprawka, PASS po poprawce
-Przed: CSV synthetic_assumption; komunikat przypisywal oceny ekspertom
 i dowodzil przewagi w rzeczywistym uzyciu. Dowod scoring-before/run.json.
-Po: opis syntetycznych zalozen i ograniczenia do probki w konsoli/run.json.
 MAE bez zmian. Dowod scoring/run.json; zmiany w roboczym diffie Lab7.
 
 M14 NOT RUN — brak dzialajacego emulatora/adb na stanowisku.

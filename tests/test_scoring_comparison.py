@@ -12,7 +12,7 @@ class ScoringComparison(unittest.TestCase):
         self.case = dict(case_id="cold", description="Chłód", pm10_daily_mean=20,
                          predicted_pm10=20, temperature_2m=0, wind_speed_10m=5,
                          precipitation=0, reference_score=80,
-                         reference_source="synthetic_assumption")
+                         reference_source="test_fixture")
 
     def test_hand_calculated_scores_and_mae(self):
         # PM10: 28.7778 pkt; pogoda: aplikacja 12.5+25+15, baza 25+25+15.

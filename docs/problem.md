@@ -26,7 +26,7 @@ Zakres podstawowy obejmuje miasto Rzeszów (TERYT 1863) oraz prognozę pogody i 
 | Ocena warunków i rekomendacja treningowa | Porównanie godzin i wsparcie decyzji użytkownika (R5) | Wybrany dzień i godziny z kompletem wymaganych danych | Wynik obliczeń: ocena 0–100, etykieta i godzina z najwyższą oceną | nie jako gotowe dane z API — wynik jest wyliczany w projekcie |
 | Pochodzenie i czas pobrania danych | Rozpoznanie, czy wynik opiera się na nowym pobraniu, czy zapisanej kopii (R3) | Źródło i czas pobrania dla danego dnia | Metadane odpowiedzi i zapis lokalny | tak — backend przechowuje te informacje wraz z danymi |
 
-Źródła, wyniki sprawdzenia próbki, ograniczenia dostępu i plan pozyskania danych opisano w [docs/data.md](data.md). Rzeczywista [próbka Lab 2](../data/raw/sample.json) zawiera prognozy, a nie syntetyczne scenariusze treningowe.
+Źródła, wyniki sprawdzenia próbki, ograniczenia dostępu i plan pozyskania danych opisano w [docs/data.md](data.md). Rzeczywista [próbka Lab 2](../data/raw/sample.json) zawiera prognozy PM10 i pogody.
 
 ## Założenia i pytania otwarte
 

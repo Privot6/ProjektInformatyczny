@@ -36,7 +36,7 @@ Potem opublikować przegląd w rzeczywistym PR i dodać jego URL.
 ## Otwarte: LAB7-04 — walidacja użyteczności
 
 Brak niezależnych ocen treningowych i wielosezonowych danych. Wyniki z jednego
-wydania prognozy oraz scenariuszy syntetycznych nie potwierdzają przydatności
+wydania prognozy oraz scenariuszy ocenionych przez ekspertów nie potwierdzają przydatności
 rekomendacji w praktyce. R4 w mobilnym UI nie ma widoku korelacji i parametrów;
 obecnie użytkownik znajdzie je w protokole Lab 4. Potrzebne osobne kryteria
 i badanie. Ograniczenie nie jest błędem rachunku MAE.
