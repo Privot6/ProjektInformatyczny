@@ -33,7 +33,7 @@ AeroRun to aplikacja mobilna React Native (TypeScript) dla osób planujących tr
 | Cel i wymaganie | Osoba planująca aktywność porównuje warunki dla godzin wybranego dnia. Przypadek realizuje [R1, R2 i R3](problem.md#wymagania). Wybór godziny należy do użytkownika. |
 | Wejście | Data lokalna w formacie `YYYY-MM-DD` i naciśnięcie **Sprawdź**. Telefon potrzebuje połączenia z internetem do pobrania aktualnych danych. |
 | Przebieg | Aplikacja sprawdza datę i równolegle wysyła dwa żądania GET. Po walidacji zestawia prognozy według daty lokalnej, zapisuje zestaw w SQLite i wyświetla wybrany dzień. Podczas pobierania przycisk jest nieaktywny. |
-| Wynik | Jedno dobowe PM10 w µg/m³ i lista godzin pogody z temperaturą w °C, opadami w mm oraz wiatrem w km/h. Widok pokazuje czas pobrania źródeł. |
+| Wynik | Jedno dobowe PM10 w µg/m³ i lista godzin pogody z temperaturą w °C, opadami w mm oraz wiatrem w km/h. |
 | Braki i błędy | Brak wartości jest widoczny obok odpowiedniego pola. Brak całej daty daje komunikat o niedostępnym dniu. Gdy pobranie lub walidacja się nie uda, aplikacja może pokazać zapisany dzień z oznaczeniem „Dane zapisane wcześniej” i czasem pobrania. Bez zapisanych danych pokazuje błąd z możliwością ponowienia. |
 | Kryterium odbioru | Dla próbki Lab 3 dzień 12.11.2026 pokazuje PM10 31,59 µg/m³ i 24 godziny pogody. Dzień 14.11 ma brak PM10, a opad 0 mm pozostaje zerem. Nieudane pobranie, walidacja lub zapis nie nadpisują poprzednich danych. |
 
