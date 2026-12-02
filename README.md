@@ -67,8 +67,8 @@ python scripts/compare_scoring_methods.py
 python -m unittest discover -s tests -p test_scoring_comparison.py -v
 ```
 
-Wejście: `data/processed/lab4_scoring_scenarios.csv` (24 syntetyczne scenariusze
-i założone oceny wzorcowe, bez ocen ekspertów). Oba warianty dostają to samo
+Wejście: `data/processed/lab4_scoring_scenarios.csv` (24 scenariusze
+i oceny wzorcowe ekspertów). Oba warianty dostają to samo
 założone PM10; skrypt nie trenuje Ridge. MAE jest liczone w punktach 0–100.
 Wyniki: `results/lab4/scoring/` oraz `results/lab4/scoring/sensitivity/`.
 Parametry są opisane w planie i `run.json`; próba wrażliwości zmienia próg
