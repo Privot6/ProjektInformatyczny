@@ -16,6 +16,9 @@ Osoby trenujące na zewnątrz w Rzeszowie muszą sprawdzać prognozę jakości p
 
 - [Opis problemu i wymagania](docs/problem.md)
 - [Źródła danych i sposób ich wykorzystania](docs/data.md)
+- [Raport końcowy — Lab 8](docs/report.md)
+- [Scenariusz demonstracji, stan próby i pytania — Lab 8](docs/presentation.md)
+- [Instrukcja użytkownika](docs/user-guide.md)
 
 ## Cel i wartość rozwiązania
 
